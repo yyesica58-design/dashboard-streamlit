@@ -204,15 +204,17 @@ try:
         localidad_cara = df_filtered.groupby('localidad')['precio_por_m2'].mean().idxmax()
         st.metric("📈Zona Más Cara",localidad_cara)
    
-    
+    df_filtered['peso_log'] = np.log(df_filtered['precio_millones'])
+
     # Tabs para diferentes visualizaciones
     tab1, tab2, tab3 = st.tabs(["🗺️ Mapa de Calor", "📊 Análisis", "📋 Datos"])
     
     with tab1:
-        st.subheader("Mapa de Calor de Precios")
+        st.subheader("Mapa de Calor de valor inmobiliario")
         
         if len(df_filtered) > 0:
             # Configurar mapa de calor con PyDeck
+            #aqui es donde se centra la camara 
             view_state = pdk.ViewState(
                 latitude=df_filtered['lat'].mean(),
                 longitude=df_filtered['lon'].mean(),
@@ -223,13 +225,13 @@ try:
             # Capa de mapa de calor
             heatmap_layer = pdk.Layer(
                 "HeatmapLayer",
-                data=df_filtered,
-                get_position=['lon', 'lat'],
-                get_weight='precio_millones',
-                radiusPixels=60,
-                intensity=1,
-                threshold=0.05,
-                opacity=0.8
+                data=df_filtered,#datos que vamos a ocupar
+                get_position=['lon', 'lat'],#columnas donde estan las coordenadas tienen que ser en ese orden
+                get_weight='peso_log',#de donde nos vamos a basar para poner el color(este parametro es para entre ,mas valor mas fuerte el color)
+                radiusPixels=35,#
+                intensity=2,
+                threshold=0.03,
+                opacity=0.85
             )
             
             # Capa de puntos con información
@@ -237,40 +239,40 @@ try:
                 "ScatterplotLayer",
                 data=df_filtered,
                 get_position=['lon', 'lat'],
-                get_color='[200, 30, 0, 160]',
+                get_color='[200, 30, 0, 160]',#color rojo transparente los puntos
                 get_radius='precio_millones * 50',
                 pickable=True,
                 opacity=0.3
             )
             
-            # Tooltip
+
             tooltip = {
                 "html": """
                 <b>Localidad:</b> {localidad}<br>
-                <b>Precio:</b> ${precio(mxn_peso):,.0f}<br>
+                <b>Precio:</b> {precio(mxn_peso)}<br>
                 <b>Habitaciones:</b> {habitaciones}<br>
                 <b>Baños:</b> {baños}<br>
                 <b>Área:</b> {area(m2)} m²<br>
                 <b>Tipo:</b> {tipo}
                 """,
                 "style": {
-                    "backgroundColor": "steelblue",
+                    "backgroundColor": "#16A34A",
                     "color": "white"
                 }
             }
             
             # Renderizar mapa
             r = pdk.Deck(
-                layers=[heatmap_layer, scatterplot_layer],
+                layers=[heatmap_layer, scatterplot_layer],#capas encima de mi mapa que acabo de crear
                 initial_view_state=view_state,
-                tooltip=tooltip,
-                map_style='https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+                tooltip=tooltip,#las leyendas verdes
+                map_style='https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'#el diseno del mapa
             )
             
-            st.pydeck_chart(r)
+            st.pydeck_chart(r)#aqui se dibuja el mapa
             
             # Leyenda
-            st.info("🔴 **Zonas rojas/amarillas**: Precios más altos | 🔵 **Zonas azules/verdes**: Precios más bajos")
+            st.info("🔴 **Zonas rojas**: Precios más altos | 🟡 **Zonas amarillas**: Precios más bajos")
         else:
             st.warning("No hay propiedades que coincidan con los filtros seleccionados.")
     
@@ -380,7 +382,7 @@ st.markdown("---")
 st.markdown(
     """
     <div style='text-align: center'>
-        <p>💡 © 2025 Yesica Proa — Demo técnica | 📊 Datos: Mexicali, BC</p>
+        <p> © 2025 Yesica Proa | 📊 Datos: Mexicali, BC</p>
     </div>
     """,
     unsafe_allow_html=True
