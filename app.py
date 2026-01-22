@@ -264,7 +264,7 @@ try:
                 layers=[heatmap_layer, scatterplot_layer],
                 initial_view_state=view_state,
                 tooltip=tooltip,
-                map_style='mapbox://styles/mapbox/dark-v10'
+                map_style='https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
             )
             
             st.pydeck_chart(r)
